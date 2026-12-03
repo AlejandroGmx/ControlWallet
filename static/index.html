@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ControlWallet — Finanzas y Ahorro Personal</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">💶</div>
+        <div>
+          <div class="brand-name">ControlWallet</div>
+          <div class="brand-sub">Control y ahorro</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Navegación principal">
+        <button class="nav-btn active" data-view="dashboard">
+          <span class="nav-icon">📊</span>
+          <span>Resumen</span>
+        </button>
+        <button class="nav-btn" data-view="transactions">
+          <span class="nav-icon">🧾</span>
+          <span>Movimientos</span>
+        </button>
+        <button class="nav-btn" data-view="savings">
+          <span class="nav-icon">💡</span>
+          <span>Ahorro inteligente</span>
+        </button>
+        <button class="nav-btn" data-view="budgets">
+          <span class="nav-icon">🎯</span>
+          <span>Presupuestos y Metas</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="btn-categories" class="btn btn-ghost btn-sm full-width">
+          🏷️ Gestionar categorías
+        </button>
+        <button id="btn-backup-db" class="btn btn-ghost btn-sm full-width">
+          💾 Copia de seguridad
+        </button>
+        <button id="btn-demo-data" class="btn btn-ghost btn-sm full-width">
+          ✨ Cargar datos de ejemplo
+        </button>
+        <button id="btn-reset-data" class="btn btn-ghost btn-sm full-width danger-text">
+          🗑️ Vaciar datos
+        </button>
+        <button id="btn-theme" class="btn btn-ghost btn-sm full-width">
+          🌙 Cambiar tema
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="page-title" class="page-title">Resumen mensual</h1>
+          <div class="month-picker">
+            <button id="btn-prev-month" class="icon-btn" title="Mes anterior" aria-label="Mes anterior">◀</button>
+            <input id="month-input" type="month" aria-label="Seleccionar mes">
+            <button id="btn-next-month" class="icon-btn" title="Mes siguiente" aria-label="Mes siguiente">▶</button>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-new-tx" class="btn btn-primary">+ Nuevo movimiento</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Empty state onboarding banner -->
+        <section id="empty-banner" class="card empty-banner hidden">
+          <div>
+            <h2>Bienvenido a ControlWallet 👋</h2>
+            <p>
+              Todavía no tienes movimientos registrados. Empieza añadiendo tu primer ingreso o gasto,
+              o carga un conjunto de datos de ejemplo para explorar las gráficas y el detector de ahorro.
+            </p>
+          </div>
+          <div class="empty-actions">
+            <button id="btn-empty-add" class="btn btn-primary">+ Añadir primer movimiento</button>
+            <button id="btn-empty-demo" class="btn btn-secondary">✨ Probar con datos de ejemplo</button>
+          </div>
+        </section>
+
+        <!-- VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="view active">
+          <article id="quick-entry-card" class="card quick-entry-card">
+            <form id="form-quick-entry" class="quick-entry-form">
+              <div class="quick-entry-row">
+                <span class="quick-spark" aria-hidden="true">✨</span>
+                <input
+                  id="quick-entry-input"
+                  type="text"
+                  placeholder="Apunte inteligente: escribe producto e importe (ej. «Café 2,50», «Mercadona 48,30», «Netflix 13,99», «Ingreso nómina 1500»)"
+                  autocomplete="off"
+                >
+                <button type="submit" class="btn btn-primary btn-sm">Añadir</button>
+              </div>
+              <div id="quick-entry-preview" class="quick-preview hidden">
+                <div class="quick-chip">
+                  <span class="muted">Producto:</span>
+                  <strong id="quick-prev-product">—</strong>
+                </div>
+                <div class="quick-chip">
+                  <span class="muted">Importe:</span>
+                  <strong id="quick-prev-amount" class="negative">—</strong>
+                </div>
+                <div class="quick-chip">
+                  <span class="muted">Categoría:</span>
+                  <select id="quick-prev-category" aria-label="Categoría detectada"></select>
+                </div>
+                <span id="quick-prev-type" class="badge">Gasto</span>
+                <span id="quick-prev-rec" class="badge hidden">Recurrente</span>
+              </div>
+            </form>
+          </article>
+
+          <div class="kpi-grid">
+            <article class="card kpi-card">
+              <div class="kpi-label">Ingresos del mes</div>
+              <div id="kpi-income" class="kpi-value positive">0,00 €</div>
+              <div id="kpi-income-delta" class="kpi-sub">Sin datos del mes anterior</div>
+            </article>
+            <article class="card kpi-card">
+              <div class="kpi-label">Gastos del mes</div>
+              <div id="kpi-expenses" class="kpi-value negative">0,00 €</div>
+              <div id="kpi-expenses-delta" class="kpi-sub">Sin datos del mes anterior</div>
+            </article>
+            <article class="card kpi-card">
+              <div class="kpi-label">Ahorro / Balance neto</div>
+              <div id="kpi-net" class="kpi-value">0,00 €</div>
+              <div id="kpi-net-sub" class="kpi-sub">Ingresos menos gastos reales</div>
+            </article>
+            <article class="card kpi-card">
+              <div class="kpi-label">Tasa de ahorro</div>
+              <div id="kpi-rate" class="kpi-value">0,0%</div>
+              <div class="progress-track compact">
+                <div id="kpi-rate-bar" class="progress-fill" style="width: 0%"></div>
+              </div>
+              <div class="kpi-sub">Objetivo recomendado: 20%</div>
+            </article>
+          </div>
+
+          <article id="forecast-card" class="card forecast-card hidden">
+            <div class="card-header">
+              <div>
+                <h2>Previsión de fin de mes</h2>
+                <p id="forecast-subtitle" class="muted small-text"></p>
+              </div>
+              <span id="forecast-days-badge" class="badge"></span>
+            </div>
+            <div class="forecast-grid">
+              <div class="forecast-stat">
+                <span class="kpi-label">Presupuesto diario (meta 20% ahorro)</span>
+                <strong id="forecast-daily-20" class="forecast-val positive">0,00 €/día</strong>
+                <span id="forecast-daily-be" class="kpi-sub">Tope sin déficit: 0,00 €/día</span>
+              </div>
+              <div class="forecast-stat">
+                <span class="kpi-label">Ritmo actual de gasto variable</span>
+                <strong id="forecast-var-avg" class="forecast-val">0,00 €/día</strong>
+                <span id="forecast-fixed-total" class="kpi-sub">Fijos registrados: 0,00 €</span>
+              </div>
+              <div class="forecast-stat">
+                <span class="kpi-label">Cierre estimado del mes</span>
+                <strong id="forecast-proj-save" class="forecast-val">0,00 €</strong>
+                <span id="forecast-proj-exp" class="kpi-sub">Gasto proyectado: 0,00 €</span>
+              </div>
+            </div>
+          </article>
+
+          <div class="charts-grid">
+            <article class="card">
+              <div class="card-header">
+                <h2>Evolución últimos 6 meses</h2>
+                <div class="legend-inline">
+                  <span><i class="dot income"></i>Ingresos</span>
+                  <span><i class="dot expense"></i>Gastos</span>
+                </div>
+              </div>
+              <div id="chart-trend" class="chart-box"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Gastos por categoría</h2>
+                <span id="donut-total-label" class="muted">0,00 €</span>
+              </div>
+              <div id="chart-categories" class="donut-layout"></div>
+            </article>
+          </div>
+
+          <div class="charts-grid">
+            <article class="card">
+              <div class="card-header">
+                <h2>Últimos movimientos</h2>
+                <button class="btn btn-link" data-jump="transactions">Ver todos →</button>
+              </div>
+              <div id="dashboard-recent" class="recent-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Presupuestos y metas</h2>
+                <button class="btn btn-link" data-jump="budgets">Gestionar →</button>
+              </div>
+              <div id="dashboard-budgets" class="mini-progress-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW: TRANSACTIONS -->
+        <section id="view-transactions" class="view">
+          <div class="card filters-card">
+            <div class="filters-row">
+              <input id="filter-search" type="search" placeholder="Buscar por descripción, categoría o nota...">
+              <select id="filter-type">
+                <option value="">Todos los tipos</option>
+                <option value="expense">Solo gastos</option>
+                <option value="income">Solo ingresos</option>
+              </select>
+              <select id="filter-category">
+                <option value="">Todas las categorías</option>
+              </select>
+              <label class="checkbox-pill">
+                <input id="filter-recurring" type="checkbox">
+                <span>Solo recurrentes</span>
+              </label>
+              <label class="checkbox-pill">
+                <input id="filter-all-months" type="checkbox">
+                <span>Todos los meses</span>
+              </label>
+            </div>
+            <div class="filters-actions">
+              <button id="btn-clone-recurring" class="btn btn-secondary btn-sm" title="Copiar gastos e ingresos recurrentes del mes pasado a este mes">
+                🔁 Copiar fijos del mes anterior
+              </button>
+              <button id="btn-export-csv" class="btn btn-secondary btn-sm">⬇️ Exportar CSV</button>
+              <label class="btn btn-secondary btn-sm file-btn">
+                ⬆️ Importar CSV
+                <input id="input-import-csv" type="file" accept=".csv,text/csv" hidden>
+              </label>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-wrap">
+              <table class="tx-table">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Categoría</th>
+                    <th>Descripción</th>
+                    <th>Método</th>
+                    <th class="right">Importe</th>
+                    <th class="right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="transactions-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: SAVINGS INSIGHTS -->
+        <section id="view-savings" class="view">
+          <div class="card savings-hero">
+            <div>
+              <div class="eyebrow">Análisis automático del mes</div>
+              <h2>¿En qué puedes ahorrar?</h2>
+              <p id="savings-hero-text" class="muted">
+                Analizamos tus hábitos, gastos hormiga, suscripciones y la regla 50/30/20 para mostrarte margen real de ahorro.
+              </p>
+            </div>
+            <div class="savings-hero-stat">
+              <div class="kpi-label">Ahorro potencial estimado</div>
+              <div id="potential-monthly" class="kpi-value positive">0,00 €/mes</div>
+              <div id="potential-annual" class="kpi-sub">0,00 € al año</div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <article class="card">
+              <div class="card-header">
+                <h2>Regla 50 / 30 / 20</h2>
+                <span class="muted">Distribución sobre ingresos</span>
+              </div>
+              <div id="rule-503020" class="rule-container"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Oportunidades detectadas</h2>
+                <span class="muted">Ordenadas por impacto anual</span>
+              </div>
+              <div id="opportunities-list" class="opportunities-list"></div>
+            </article>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Simulador "¿Y si recorto...?"</h2>
+                <p class="muted small-text">Ajusta los porcentajes para ver cuánto dinero extra ahorrarías al mes y al año.</p>
+              </div>
+              <div class="sim-totals">
+                <span>Extra mensual: <strong id="sim-monthly-total" class="positive">0,00 €</strong></span>
+                <span>Extra anual: <strong id="sim-annual-total" class="positive">0,00 €</strong></span>
+                <span>Nueva tasa de ahorro: <strong id="sim-new-rate">0,0%</strong></span>
+              </div>
+            </div>
+            <div id="simulator-sliders" class="simulator-grid"></div>
+          </div>
+
+          <div class="charts-grid">
+            <article class="card">
+              <div class="card-header">
+                <h2>Detector de gastos hormiga</h2>
+                <label class="inline-select">
+                  Hasta:
+                  <select id="hormiga-threshold">
+                    <option value="10">10 €</option>
+                    <option value="15" selected>15 €</option>
+                    <option value="20">20 €</option>
+                  </select>
+                </label>
+              </div>
+              <div id="hormiga-panel"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Suscripciones y gastos fijos</h2>
+                <span id="recurring-total-badge" class="badge">0,00 €/mes</span>
+              </div>
+              <div id="recurring-panel"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW: BUDGETS & GOALS -->
+        <section id="view-budgets" class="view">
+          <div class="charts-grid">
+            <article class="card">
+              <div class="card-header">
+                <h2>Presupuestos mensuales</h2>
+              </div>
+              <form id="form-budget" class="inline-form">
+                <select id="budget-category" required></select>
+                <input id="budget-limit" type="number" step="0.01" min="1" placeholder="Límite €" required>
+                <button type="submit" class="btn btn-primary btn-sm">Guardar límite</button>
+              </form>
+              <div id="budgets-list" class="stack-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Metas de ahorro</h2>
+              </div>
+              <form id="form-goal" class="goal-form">
+                <input id="goal-name" type="text" placeholder="Ej. Fondo de emergencia" required>
+                <input id="goal-target" type="number" step="0.01" min="1" placeholder="Objetivo €" required>
+                <input id="goal-current" type="number" step="0.01" min="0" placeholder="Ya ahorrado €">
+                <input id="goal-deadline" type="date" title="Fecha objetivo (opcional)">
+                <button type="submit" class="btn btn-primary btn-sm">Crear meta</button>
+              </form>
+              <div id="goals-list" class="stack-list"></div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT TRANSACTION -->
+  <div id="tx-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tx-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="tx-modal-title">Nuevo movimiento</h2>
+        <button id="tx-modal-close" class="icon-btn" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="form-tx" class="tx-form">
+        <input type="hidden" id="tx-id">
+        <div class="segmented" role="group" aria-label="Tipo de movimiento">
+          <button type="button" class="seg-btn active" data-tx-type="expense">Gasto</button>
+          <button type="button" class="seg-btn" data-tx-type="income">Ingreso</button>
+        </div>
+
+        <label class="field">
+          <span>Producto o descripción * <small class="muted">(detecta categoría e importe automáticamente)</small></span>
+          <input id="tx-description" type="text" placeholder="Ej. Café Starbucks, Mercadona 42,50, Netflix, Nómina..." required>
+          <div id="tx-auto-hint" class="auto-hint hidden"></div>
+        </label>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Importe (€) *</span>
+            <input id="tx-amount" type="number" step="0.01" min="0.01" placeholder="0.00" required>
+          </label>
+          <label class="field">
+            <span>Fecha *</span>
+            <input id="tx-date" type="date" required>
+          </label>
+          <label class="field">
+            <span>Categoría *</span>
+            <select id="tx-category" required></select>
+          </label>
+          <label class="field">
+            <span>Método de pago</span>
+            <select id="tx-method">
+              <option value="Tarjeta">Tarjeta</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Transferencia">Transferencia</option>
+              <option value="Domiciliación">Domiciliación</option>
+              <option value="Bizum">Bizum</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Notas (opcional)</span>
+          <input id="tx-notes" type="text" placeholder="Detalles adicionales...">
+        </label>
+
+        <label class="checkbox-row">
+          <input id="tx-recurring" type="checkbox">
+          <span>Es un movimiento recurrente (suscripción, alquiler, factura fija, nómina...)</span>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" id="tx-modal-cancel" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar movimiento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CATEGORIES MANAGER -->
+  <div id="cat-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 id="cat-modal-title">Gestionar categorías</h2>
+        <button id="cat-modal-close" class="icon-btn" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="form-category" class="cat-create-form">
+        <input id="cat-icon" type="text" maxlength="4" value="🏷️" title="Icono o emoji" style="width:62px;text-align:center;">
+        <input id="cat-name" type="text" placeholder="Nombre de categoría" required>
+        <select id="cat-type">
+          <option value="expense">Gasto</option>
+          <option value="income">Ingreso</option>
+        </select>
+        <select id="cat-bucket">
+          <option value="needs">Necesidad (50%)</option>
+          <option value="wants" selected>Capricho (30%)</option>
+          <option value="savings">Ahorro (20%)</option>
+        </select>
+        <input id="cat-color" type="color" value="#3b82f6" title="Color">
+        <button type="submit" class="btn btn-primary btn-sm">Añadir</button>
+      </form>
+      <div id="categories-manager-list" class="cat-manager-list"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
